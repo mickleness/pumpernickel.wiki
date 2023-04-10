@@ -1,0 +1,111 @@
+This page discusses loading an image file in Java.
+
+The Pumpernickel codebase includes classes that combine the improved performance of an `ImageProducer`/`ImageConsumer` model with the easy creation of a `BufferedImage`.
+
+# Context
+
+As a basic refresher: an "image" is usually one of two things in Java:
+
+1. An abstract `java.awt.Image`. This object may not be loaded yet. It may just be a pointer to a URL or a file path (or something else). If you ask a `Graphics2D` object to draw an Image: it may return `false` if the image isn't fully loaded. Even calling `myImage.getWidth(ImageObserver)` may return -1 if the dimensions aren't identified yet.
+2. A `java.awt.image.BufferedImage` is an Image subclass that keeps all of its pixels in memory. You cannot have a BufferedImage that is "not loaded": the pixel data is all available - usually as an `int[]` or `byte[]` buried somewhere hard to reach.
+
+## Preexisting Support
+
+### ImageIO
+
+#### Code Sample
+
+```
+public BufferedImage load(URL url) throws Exception {
+    return ImageIO.read(url);
+}
+```
+
+#### Discussion
+
+The ImageIO class stands out as offering the simplest interface (at one line). Also returning a copy of the pixel data is helpful. But this is also the slowest model.
+
+### MediaTracker
+
+#### Code Sample
+```
+public BufferedImage load(URL url) throws Exception {
+    Image image = Toolkit.getDefaultToolkit()
+            .createImage(url);
+
+    MediaTracker mediaTracker = new MediaTracker(new Label());
+    mediaTracker.addImage(image, id);
+    mediaTracker.waitForAll();
+
+    return null;
+}
+```
+#### Discussion
+
+This approach feels odd for multiple reasons:
+1. It's called "Media". And the documentation states that it *can* support audio, but it doesn't yet. So it generally feels like this design was never realized to its original intention. (And I feel confident saying that the good folks who manage the `java.desktop` module are not eager to revise stable 20-year-old code.)
+2. You have to construct a MediaTracker with a `java.awt.Component`. It doesn't have to be a displayable Component. This is because the Component's `Toolkit` is being used to make sure the image is ready to display on that `GraphicsConfiguration`. Which seems sort of helpful, but it also seems like there should be a headless way to track your images, too.
+
+Internally the MediaTracker uses a `sun.awt.image.ImageRepresentation` to construct a BufferedImage. (If that (or something like it) were publicly available outside of the `sun.*` package I might not have any need to go down this rabbit hole at all!)
+
+### PixelGrabber
+
+#### Code Sample
+
+```
+public BufferedImage load(URL url) throws Exception {
+    Image image = Toolkit.getDefaultToolkit()
+            .createImage(url);
+    Dimension size = ImageSize.get(image);
+    PixelGrabber grabber = new PixelGrabber(image, 0, 0, size.width, size.height, false);
+    grabber.grabPixels();
+    Object pixels = grabber.getPixels();
+    if (pixels instanceof int[]) {
+        int[] intPixels = (int[]) pixels;
+        return new QBufferedImage(grabber.getColorModel(), size.width, size.height, intPixels);
+    } else {
+        byte[] bytePixels = (byte[]) pixels;
+        return new QBufferedImage(grabber.getColorModel(), size.width, size.height, bytePixels);
+    }
+}
+```
+#### Discussion
+
+This is slightly better because it actually produces pixels as either a byte or int array. But there are a couple of significant usage hurdles:
+1. The code above uses `ImageSize`, which is my own creation. (It uses asynchronous `ImageObserver` feedback to block until the image dimensions are provided.) What if you don't know the image size? It seems weird to me that there isn't a constructor that seems to take this usage into account. I wonder if there's something (very?) important about the original authors' intent here that I'm missing.
+2. There is no intuitive way to convert an array of ints into a BufferedImage. I added a special constructor to my own `QBufferedImage` class for this purpose. But again: it seems weird that the design encourages you to get "the pixels", but it doesn't wrap the pixels in a helpful container.
+
+But this approach doesn't rely on a `Component`, so that's nice.
+
+Also in 2003 the PixelGrabber author (Jim Graham) wrote [a comment](https://bugs.openjdk.org/browse/JDK-4668600) to clarify:
+> Side note for historical context - PixelGrabber should never have  implemented the ImageConsumer interface in the first place and should have used a private helper class to do the pixel consumption, but it  is too late to fix that now...
+# Pumpernickel
+
+## Code Sample
+```
+public BufferedImage load(URL url) throws Exception {
+    return ImagePixelIterator.createBufferedImage(url);
+}
+```
+
+Or this alternative converts all incoming pixels to the desired image type as they are delivered. (That is: this does NOT load the entire image in one image format and then convert it to an ARGB in a second pass. The conversion takes place as each set of pixels are delivered - and they're usually delivered one row at a time.)
+```
+public BufferedImage loadARGB(URL url) throws Exception {
+    return ImagePixelIterator.createBufferedImage(url, ImageType.INT_ARGB);
+}
+```
+
+## Comparison
+
+The `ImagePixelIterator`, `MediaTracker` and `PixelGrabber` all rely on the same basic mechanism: they attach an `ImageConsumer` to an `ImageProducer`.
+
+The `ImagePixelIterator` simply goes one step farther and wraps the pixel data it receives in a `QBufferedImage`.
+
+### Performance
+
+I tasked each model with loading a 1,200 x 800 JPG 50 times. The execution time resembles:
+![The ImageIO code takes about 5 times longer than all other models.](https://docs.google.com/spreadsheets/d/e/2PACX-1vRbOhhl4ZPN_FUXAvhCJdEKJm3_YizYtzHrokiI2cYFlOEyTh14Haky0qYWBQPUtVPWm5Cccx9X5LwR/pubchart?oid=915380203&format=image)
+
+And remember this is for 50 consecutive operations. So really `ImageIO` (the slowest) loads this "medium" sized image in about 75 milliseconds. In my opinion that's not bad. If the user selected this file with a file dialog: the file dialog probably took longer to open/close.
+
+So if you're evaluating performance of loading one image at a time: I'd recommend sticking with ImageIO for simplicity's sake. But if you're loading hundreds of images during startup, or processing batch image operations somehow: it may be worth exploring how to maximize performance with one of the other three models.

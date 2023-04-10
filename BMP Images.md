@@ -8,14 +8,15 @@ BMPs (in my experience) are not as widely used and JPGs and PNGs, but they're co
 
 ### ImageIO
 
-Java's ImageIO classes have robust support for BMP images.
-
-### Code Sample
+#### Code Sample
 ```
 BufferedImage bufferedImage = ImageIO.read(file);
 ...
 ImageIO.write(bufferedImage, "bmp", file);
 ```
+#### Discussion
+
+Java's ImageIO classes have robust support for BMP images.
 
 ### Java AWT
 
