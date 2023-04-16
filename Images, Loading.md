@@ -88,7 +88,7 @@ public BufferedImage load(URL url) throws Exception {
 }
 ```
 
-Or this alternative converts all incoming pixels to the desired image type as they are delivered. (That is: this does NOT load the entire image in one image format and then convert it to an ARGB in a second pass. The conversion takes place as each set of pixels are delivered - and they're usually delivered one row at a time.)
+Or the alternative code sample below converts all incoming pixels to the desired image type as they are delivered. (That is: this does NOT load the entire image in one image format and then convert it to an ARGB in a second pass. The conversion takes place as each set of pixels are delivered - and they're usually delivered one row at a time.)
 ```
 public BufferedImage loadARGB(URL url) throws Exception {
     return ImagePixelIterator.createBufferedImage(url, ImageType.INT_ARGB);
