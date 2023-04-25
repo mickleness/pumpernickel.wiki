@@ -1,37 +1,50 @@
 This page discusses reading and writing BMP image files in Java.
 
+# Pumpernickel Performance
+
+The `JavaIO` classes have built-in support for BMP. Their file format support is more thorough/robust, but the Pumpernickel codebase offers BMP classes that are a little bit faster.
+
+I wrote a simple test that created a 4,000 x 3,000 pixel opaque image and encoded/decoded it 50 times. The median execution time for both models is:
+
+![The Pumpernickel code took 75% of the time to read a BMP image.](https://docs.google.com/spreadsheets/d/e/2PACX-1vTHLMKFI3RmdxExOtzT5gVi9jKZvzhdt0uKNSZsceXwS0s8_oPBDGY3C906uY0tlVg7Ozz1pxBXHAy5/pubchart?oid=915380203&format=image)
+
+![The Pumpernickel code took 30% of the time to read a BMP image.](https://docs.google.com/spreadsheets/d/e/2PACX-1vTHLMKFI3RmdxExOtzT5gVi9jKZvzhdt0uKNSZsceXwS0s8_oPBDGY3C906uY0tlVg7Ozz1pxBXHAy5/pubchart?oid=1155564530&format=image)
+
+Also the Pumpernickel's BMP architecture uses its `PixelIterator` interface, which means it can read and write images that don't have to be fully loaded into memory. (See the "Scaling" wiki for more details.)
+
 # Background / Context
 
 BMPs (in my experience) are not as widely used and JPGs and PNGs, but they're common enough to discuss supporting.
 
-## Preexisting Support
+I didn't actually intend to write my own BMP support. It happened by accident, and then I kept it around once I realized it was a little bit faster and included better (or "different") transparency support.
 
-### ImageIO
+Sometime back in the 2000's I helped write an animation playback tool, and we found (at the time) it was faster to cache raw BufferedImage data to temp files than to render our frames in real-time. After a few weeks of that we reasoned, "Well, if we're already dumping the pixels to a file, and if that's basically what uncompressed BMP files do, then why not wrap our data in a BMP file so we can debug playback problems better?"
 
-#### Code Sample
+# Limitations
+
+The Pumpernickel implementation only supports very primitive BMP files. There are multiple versions of the BMP file format, and I only set out to support what is basically the "v1.0" specification. (That is: I use the 26-byte "OS/2"-style header.) I chose this header primarily because it doesn't include compression, but there are probably other valuable features I'm missing out on too.
+
+# Alpha Support
+
+Alpha support is surprisingly complicated.
+
+The specification I'm using includes a field for `bitsPerPixel`, but officially it should only use a handful of values, where the max is 24. At 24 bpp you get the standard 8 bits (0-255) for red, green, and blue. (This specification was written in the 90's (or maybe 80's?), so it predates popular alpha channel usage.)
+
+If you pass the Pumpernickel classes an image with an alpha channel, then it populates the `bitsPerPixel` field with 32 and encodes all 4 channels. This works, and many modern apps support this... but it is technically a violation of the file format specification.
+
+The `ImageIO` implementation is stricter. If you ask it to encode an ARGB image as a BMP file: it simply returns `false`:
 ```
-BufferedImage bufferedImage = ImageIO.read(file);
-...
-ImageIO.write(bufferedImage, "bmp", file);
-```
-#### Discussion
-
-Java's ImageIO classes have robust support for BMP images.
-
-### Java AWT
-
-Java's AWT classes support PNG, JPG and GIF images, but they do not support BMP images. So this call fails for BMP images:
-```
-Image image = Toolkit.getDefaultToolkit().createImage(bmpURL);
+// this returns true for RGB images, and false for ARGB images
+ImageIO.write(image, "bmp", file)
 ```
 
-# Pumpernickel
+Also it will throw an exception if it attempts to decode an ARGB image. Which means: the Pumpernickel project can write BMP files that ImageIO can't read. (Although a critic could argue that what we're writing are not strictly "BMP files".)
 
-The Pumpernickel project includes its own code for reading and writing simple BMP images.
+So... do with that information what you will. Another takeaway might be: the Pumpernickel classes can read the BMP files it writes, which includes RGB or ARGB images.
 
-## Code Sample
+# Code Sample
 
-The simplest usages resemble:
+The Pumpernickel classes can be invoked statically similar to the ImageIO classes:
 
 ```
 QBufferedImage bufferedImage = BmpDecoder.read(file);
@@ -49,52 +62,3 @@ while (!iter.isDone()) {
     [process array]
 }
 ```
-
-## Comparison
-
-There are advantages and disadvantages to both models.
-
-The advantages of the Pumpernickel model include:
-1. It's faster.
-2. It supports the `PixelIterator` interface for optimized scaling.
-3. It supports `BufferedImage.TYPE_INT_ARGB` images.
-
-The advantages to the ImageIO model include:
-1. (I assume?) it adheres to the file format specification better.
-2. (I assume?) it's a stable, well-tested product.
-
-### Performance
-
-Reading and writing `BufferedImages` is faster using the Pumpernickel classes.
-
-I wrote a simple test that created a 4,000 x 3,000 pixel opaque image and encoded/decoded it 50 times. The median execution time for both models is:
-
-![The Pumpernickel code took 75% of the time to read a BMP image.](https://docs.google.com/spreadsheets/d/e/2PACX-1vTHLMKFI3RmdxExOtzT5gVi9jKZvzhdt0uKNSZsceXwS0s8_oPBDGY3C906uY0tlVg7Ozz1pxBXHAy5/pubchart?oid=915380203&format=image)
-
-![The Pumpernickel code took 30% of the time to read a BMP image.](https://docs.google.com/spreadsheets/d/e/2PACX-1vTHLMKFI3RmdxExOtzT5gVi9jKZvzhdt0uKNSZsceXwS0s8_oPBDGY3C906uY0tlVg7Ozz1pxBXHAy5/pubchart?oid=1155564530&format=image)
-
-The original motivation for writing my own encoder/decoder (sometime in the 2000's) was actually performance-based. We were developing a program that had to create a play back animations. At the time we found it was faster to cache frames to the temp folder and read them back in real time than to render them in real time.
-
-At first we just used a raw dump of byte/int arrays, but then we decided encoding them as BMPs was *nearly* the same amount of computation, and it would help us debug other issues if we could easily read those images.
-
-### Iterating Over Rows
-
-Iterating over one row at a time is a subtle advantage that primarily benefits:
-1. Scaling
-2. Converting Image Types
-
-See the `PixelIterator` wiki for more information.
-
-### TYPE_INT_ARGB Images
-
-The ImageIO implementation doesn't support `BufferedImage.TYPE_INT_ARGB` images.
-
-### Support
-
-The Pumpernickel implementation only covers a subset of possible BMP encodings. It only supports the file header used for "Windows 2.x and OS/2 1.x" (that is: it uses an older/simpler version of the BMP file format). This file header includes a field for `bitsPerPixel`. We can store "32" in this field. And other applications (like Preview on Mac) can read the BMP file back fine. This is a relatively common practice, but it is not technically allowed for in the specification.
-
-The ImageIO model appears to be stricter about the file header. The `BMPImageReader` throws an `IIOException` if the `bitsPerPixel` is 32 when using the simpler file header. And as far as I can tell: calling `ImageIO.write(img, "bmp", file)` silently fails if the image is `TYPE_INT_ARGB`, `TYPE_INT_ARGB_PRE`, `TYPE_4BYTE_ABGR`, or `TYPE_4BYTE_ABGR_PRE`.
-
-What is allowed for (according to the specification) is image compression. In my experience often "BMP" is synonymous with "uncompressed raw image data", but that's not always the case. I assume the ImageIO classes take into account more nuances of the file format specification than my Pumpernickel implementation does. (I assume they had an actual *team* of people develop it. They probably even had a *budget*? Surely they'll do a deeper dive into the file format specifications than I did.)
-
-So the Pumpernickel code is ideal for writing and reading BMPs *that it created*. But I would definitely wrap it in a try/catch block and fall back to trying ImageIO if an exception gets thrown. And ImageIO has its own shortcomings if you want to deal with translucent images.
