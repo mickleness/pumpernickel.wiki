@@ -6,10 +6,15 @@ The Pumpernickel codebase includes classes that combine the improved performance
 
 As a basic refresher: an "image" is usually one of two things in Java:
 
-1. An abstract `java.awt.Image`. This object may not be loaded yet. It may just be a pointer to a URL or a file path (or something else). If you ask a `Graphics2D` object to draw an Image: it may return `false` if the image isn't fully loaded. Even calling `myImage.getWidth(ImageObserver)` may return -1 if the dimensions aren't identified yet.
-2. A `java.awt.image.BufferedImage` is an Image subclass that keeps all of its pixels in memory. You cannot have a BufferedImage that is "not loaded": the pixel data is all available - usually as an `int[]` or `byte[]` buried somewhere hard to reach.
+1. A `java.awt.image.BufferedImage` is an `Image` subclass that keeps all of its pixels in memory. The pixel data is always immediately available (although grabbing the raw pixels can be a little hard to navigate).
+2. If you don't have a `BufferedImage`, then you should think of your image as simply an abstract `java.awt.Image`. In reality this is (almost?) always going to be a `sun.awt.image.ToolkitImage`. This object may represent an image that is not loaded yet, so it may not immediately know its width or height yet. (And when fully loaded: a `ToolkitImage` is backed a `BufferedImage` (via a `ImageRepresentation` object).) Note: the call `graphics2D.drawImage(image)` can simply return `false` if you pass it an image that isn't fully loaded yet.
 
-(Empirically: an `Image` that is not a `BufferedImage` is almost always going to be a `sun.awt.image.ToolkitImage`. And you should not try to extend `Image` yourself, because if you ask a `Graphics2D` to render a custom `Image` <a href="https://mail.openjdk.org/pipermail/client-libs-dev/2023-March/010952.html">it fails and returns `false`</a>. You can, however, create your own custom `ImageProducer`, and then call `Image myImage = Toolkit.getDefaultToolkit().createImage(myImageProducer);`. This creates a `ToolkitImage`.)
+You should not create your own `java.awt.Image` subclass. Someone (the name is obscured) back in 2002 <a href="https://bugs.openjdk.org/browse/JDK-4098377">wrote</a>:
+> Yes, we need to update the documentation in java.awt.Image to state that [subclassing Image] is not allowed.
+
+I found this out the hard way when I tried creating my own `Image` subclass. If you call `graphics2D.drawImage(image)` that method simply always returns `false` for custom subclasses. (I tried raising this topic on the <a href="https://mail.openjdk.org/pipermail/client-libs-dev/2023-March/010952.html">lib client mailing list</a>, but it didn't spark any interest.)
+
+Instead you can create your own `ImageProducer`, then call `Image myImage = Toolkit.getDefaultToolkit().createImage(myImageProducer);`. This creates a `ToolkitImage` for you.
 
 ## Preexisting Support
 
