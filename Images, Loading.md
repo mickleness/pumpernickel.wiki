@@ -9,6 +9,8 @@ As a basic refresher: an "image" is usually one of two things in Java:
 1. An abstract `java.awt.Image`. This object may not be loaded yet. It may just be a pointer to a URL or a file path (or something else). If you ask a `Graphics2D` object to draw an Image: it may return `false` if the image isn't fully loaded. Even calling `myImage.getWidth(ImageObserver)` may return -1 if the dimensions aren't identified yet.
 2. A `java.awt.image.BufferedImage` is an Image subclass that keeps all of its pixels in memory. You cannot have a BufferedImage that is "not loaded": the pixel data is all available - usually as an `int[]` or `byte[]` buried somewhere hard to reach.
 
+(Empirically: an `Image` that is not a `BufferedImage` is almost always going to be a `sun.awt.image.ToolkitImage`. And you should not try to extend `Image` yourself, because if you ask a `Graphics2D` to render a custom `Image` <a href="https://mail.openjdk.org/pipermail/client-libs-dev/2023-March/010952.html">it fails and returns `false`</a>. You can, however, create your own custom `ImageProducer`, and then call `Image myImage = Toolkit.getDefaultToolkit().createImage(myImageProducer);`. This creates a `ToolkitImage`.)
+
 ## Preexisting Support
 
 ### ImageIO
