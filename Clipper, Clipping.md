@@ -22,7 +22,7 @@ The `Clipper` class traverses over a `PathIterator` only one time. As each segme
 
 (This can create some linear paths that overlap. For example: if you trace a circle that is completely outside of a clipping rectangle, then you'll end up tracing several overlapping lines that ultimately resemble an empty/unfilled outline. These redundant (body-less) lines are automatically removed.)
 
-This is similar to how the <a href="https://en.wikipedia.org/wiki/Sutherland%E2%80%93Hodgman_algorithm">Sutherland-Hodgman clipping algorithm</a> works, but (I think?) it is a little bit simpler. If I understand that algorith correctly: it will require iterating over the subject shape n-many times, where n is the number of edges in the clipping polygon. Since the `Clipper` class is only interested in rectangles: it simply hardwires in the 4 lines it has to check against and iterates over the subject polygon once.
+This is similar to how the <a href="https://en.wikipedia.org/wiki/Sutherland%E2%80%93Hodgman_algorithm">Sutherland-Hodgman clipping algorithm</a> works, but (I think?) it is a little bit simpler. If I understand that algorithm correctly: it will require iterating over the subject shape n-many times, where n is the number of edges in the clipping polygon. Since the `Clipper` class is only interested in rectangles: it simply hardwires in the 4 lines it has to check against and iterates over the subject shape once.
 
 # Performance
 
