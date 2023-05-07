@@ -1,4 +1,4 @@
-This page discusses the `Clipping` class for efficient clipping in Java.
+This page discusses the `Clipper` class for efficient clipping in Java.
 
 # Context
 
