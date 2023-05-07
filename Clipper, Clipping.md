@@ -18,7 +18,7 @@ But the catch is: the `Area` class can be notoriously slow. If it represents a l
 
 After observing the `Area` class in more than a few profiler outputs over the years: I decided to write my own clipping implementation. Specifically all I needed was to clip *to a rectangle*.
 
-The `Clipper` class traverses over a `PathIterator` only one time. As each segment (linear, quadratic, or cubic) is encountered: that segment is clipped to a predetermined `Rectangle2D`.
+The <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/geom/Clipper.java">`Clipper`</a> class traverses over a `PathIterator` only one time. As each segment (linear, quadratic, or cubic) is encountered: that segment is clipped to a predetermined `Rectangle2D`.
 
 (This can create some linear paths that overlap. For example: if you trace a circle that is completely outside of a clipping rectangle, then you'll end up tracing several overlapping lines that ultimately resemble an empty/unfilled outline. These redundant (body-less) lines are automatically removed.)
 
@@ -26,7 +26,7 @@ This is similar to how the <a href="https://en.wikipedia.org/wiki/Sutherland%E2%
 
 # Performance
 
-I created 2,000 shapes and measured the time required to clip them using the `Area` class vs the `Clipper` class.
+I created 2,000 shapes and measured the time required to clip them using the `Area` class vs the <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/geom/Clipper.java">`Clipper`</a> class.
 
 Also I submitted a 3rd clipping model: the "Flattened Area" uses an `Area` but always flattens the shape data (so quadratics and cubics become a series of lines).
 
@@ -36,7 +36,7 @@ Also I submitted a 3rd clipping model: the "Flattened Area" uses an `Area` but a
 
 <img src="https://docs.google.com/spreadsheets/d/e/2PACX-1vTkPb2HhnXvvuoewYfBEkAZKni_PrD42wBFl1L365gZ6_ijxoNVk15afujoYemso18_f7mXj7mQVmaQ/pubchart?oid=283151407&format=image">
 
-In all cases: the `Clipper` vastly outperforms the `Area` class. At the far extreme (the cubic test with 15 path segments): the `Clipper` class is over 300x faster.
+In all cases: the <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/geom/Clipper.java">`Clipper`</a> vastly outperforms the `Area` class. At the far extreme (the cubic test with 15 path segments): the <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/geom/Clipper.java">`Clipper`</a> class is over 300x faster.
 
 Also my test verifies that "Clipper" and "Flattened Area" render identically to the "Area" model. (Specifically: their alpha channel is allowed to deviate by 3 (out of 255), but otherwise they're identical.)
 
