@@ -21,7 +21,7 @@ Image img = srcImage.getScaledInstance(destWidth, destHeight, Image.SCALE_SMOOTH
 
 This looks great, but it is *very* slow.
 
-The Pumpernickel project includes a `Scaling` class that outperforms `Image.getScaledInstance(..)` but still looks smooth.
+The Pumpernickel project includes a <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/Scaling.java">`Scaling`</a> class that outperforms `Image.getScaledInstance(..)` but still looks smooth.
 
 # Performance
 
@@ -70,19 +70,19 @@ Also there are some weird design flaws lurking in the `AreaAveragingScaleFilter`
 
 # Pumpernickel Implementation
 
-The Pumpernickel `Scaling` class is a set basically a set of static helper methods. The `ScalingIterator` is the class that does the real work.
+The Pumpernickel <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/Scaling.java">`Scaling`</a> class is a set basically a set of static helper methods. The <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/ScalingIterator.java">`ScalingIterator`</a> is the class that does the real work.
 
-The `ScalingIterator` class filters another PixelIterator on the fly. It collects as many rows as it needs to write one row of scaled image data. (For example: it may require reading 10 rows of the source image to produce one row of the output image.)
+The <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/ScalingIterator.java">`ScalingIterator`</a> class filters another <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/PixelIterator.java">`PixelIterator`</a> on the fly. It collects as many rows as it needs to write one row of scaled image data. (For example: it may require reading 10 rows of the source image to produce one row of the output image.)
 
 One of the primary use cases for this implementation was: I wanted to browse a folder of megapixel images and efficiently create thumbnails. It would be very wasteful to load each megapixel image fully into memory to create each thumbnail, so this implementation lets us keep our memory footprint as light as possible.
 
-Now what "as light as possible" means can vary. The `PixelIterator` can only be as efficient as the source data it's reading from. Empirically we *happen* to get pixels in a top-down-left-right order very often, which gives us great performance.
+Now what "as light as possible" means can vary. The <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/PixelIterator.java">`PixelIterator`</a> can only be as efficient as the source data it's reading from. Empirically we *happen* to get pixels in a top-down-left-right order very often, which gives us great performance.
 
 The actual math this implementation uses may be considered a little imprecise. But the general intent is: it tries to average all the source pixels together (as a rectangle) to produce one pixel of output. This probably (as the name implies) is very similar to Java's `AreaAveragingScaleFilter`, although I haven't compared the two in detail.
 
-(This `ScalingIterator` also supports scaling *up*, but that's outside the scope of this wiki article.)
+(This <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/ScalingIterator.java">`ScalingIterator`</a> also supports scaling *up*, but that's outside the scope of this wiki article.)
 
-If there's an embedded thumbnail that matches or exceeds the requested thumbnail size: then that embedded thumbnail may be used.  This may offer a significant performance boost (not shown in the chart above).
+Also if there's an embedded thumbnail that matches or exceeds the requested thumbnail size: then that embedded thumbnail may be used.  This may offer a significant performance boost (not shown in the chart above). See the <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/jpeg/JPEGMetaData.java">`JPEGMetaData`</a> class for details.
 
 # Other Scaling Models
 

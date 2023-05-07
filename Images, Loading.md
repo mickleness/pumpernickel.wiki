@@ -89,10 +89,11 @@ Also in 2003 the PixelGrabber author (Jim Graham) wrote [a comment](https://bugs
 # Pumpernickel
 
 ## Code Sample
+
+The <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/ImagePixelIterator.java">`ImagePixelIterator`</a> also supports a one-line invocation:
+
 ```
-public BufferedImage load(URL url) throws Exception {
-    return ImagePixelIterator.createBufferedImage(url);
-}
+BufferedImage bi =  ImagePixelIterator.createBufferedImage(url);
 ```
 
 Or the alternative code sample below converts all incoming pixels to the desired image type as they are delivered. (That is: this does NOT load the entire image in one image format and then convert it to an ARGB in a second pass. The conversion takes place as each set of pixels are delivered - and they're usually delivered one row at a time.)
@@ -104,9 +105,9 @@ public BufferedImage loadARGB(URL url) throws Exception {
 
 ## Comparison
 
-The `ImagePixelIterator`, `MediaTracker` and `PixelGrabber` all rely on the same basic mechanism: they attach an `ImageConsumer` to an `ImageProducer`.
+The <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/ImagePixelIterator.java">`ImagePixelIterator`</a>, `MediaTracker` and `PixelGrabber` all rely on the same basic mechanism: they attach an `ImageConsumer` to an `ImageProducer`.
 
-The `ImagePixelIterator` simply goes one step farther and wraps the pixel data it receives in a `QBufferedImage`.
+The <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/pixel/ImagePixelIterator.java">`ImagePixelIterator`</a> simply goes one step farther and wraps the pixel data it receives in a <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/QBufferedImage.java">`QBufferedImage`</a>.
 
 ### Performance
 
@@ -116,3 +117,4 @@ I tasked each model with loading a 1,200 x 800 JPG 50 times. The execution time 
 And remember this is for 50 consecutive operations. So really `ImageIO` (the slowest) loads this "medium" sized image in about 75 milliseconds. In my opinion that's not bad. If the user selected this file with a file dialog: the file dialog probably took longer to open/close.
 
 So if you're evaluating performance of loading one image at a time: I'd recommend sticking with ImageIO for simplicity's sake. But if you're loading hundreds of images during startup, or processing batch image operations somehow: it may be worth exploring how to maximize performance with one of the other three models.
+
