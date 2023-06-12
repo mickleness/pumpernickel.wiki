@@ -21,7 +21,7 @@ The generators include:
 
 And the most important generator is the one that multiplexes everything for you: the `BasicThumbnailGenerator`.
 
-In this chart we see that leveraging built-in thumbnails is always the fastest option. After that I was pleasantly surprised to see `ImageIO` is the runner-up *if* it's allowed to subsample pixels. After the `Scaling` class is a reliable (if slower) option. And in last place: the Quick Look implementation uses command-line calls to ask the Mac OS for a thumbnail.
+In this chart we see that leveraging built-in thumbnails is always the fastest option. After that I was pleasantly surprised to see `ImageIO` is the runner-up *if* it's allowed to subsample pixels. After the `Scaling` class is a reliable (if slower) option. And in last place: the Quick Look implementation uses command-line calls to ask Mac's OS for a thumbnail.
 
 # Code Sample
 
@@ -44,3 +44,5 @@ Technically subsampling (what `ImageIO` offers) is not the same thing as area-av
 Quick Look is a complex option. On the one hand: obviously Apple put a lot of time and energy into this tool. This is the only option here that can currently handle PDFs, TIFFs, etc. However it's the most expensive, time-wise. And sometimes (?) I've noticed it can create an icon in the dock (that disappears as quickly as it appears). Also the file formats Quick Look supports vary depending on what apps you've installed on your machine. (Each app can install its own Quick Look extensions.) This is both awesome (you get to support obscure image formats for free) and uncomfortable (your users may get different results on different machines, and it's hard to explain why).
 
 For Macs there is another option that I didn't wrap up in a `ThumbnailGenerator`: the `sun.lwawt.macosx.CImage` class also lets you read images at arbitrary dimensions. If I recall correctly: it's pretty fast, too. And it can support lots of image formats. (I'm not familiar with exactly what architecture it's using; I just know it quickly descends into native code.) But I don't know to access it without using reflection -- and I'm try to avoid reflection these days unless I have no other choice.
+
+I also experimented with a `PythonPillowThumbnailGenerator` model that uses the <a href="https://pypi.org/project/Pillow/">Pillow</a> tool. (Thanks for <a href="https://github.com/mickleness/pumpernickel/issues/83#issuecomment-1099762503">the suggestion</a>!) I don't have the most up-to-date numbers, but in general: this is the absolute fastest option I tested *when I used it in bulk*. But I guess the overhead of setting up another process to run a Python script isn't trivial, because when I plugged it into this interface and created one thumbnail at a time: it quickly became one of the slowest implementations. So my broadest takeaway here is: all of my code here is just scratching the surface of this problem. Depending on exactly what your needs are this may or may not be a good path forward.
