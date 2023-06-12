@@ -118,3 +118,8 @@ And remember this is for 50 consecutive operations. So really `ImageIO` (the slo
 
 So if you're evaluating performance of loading one image at a time: I'd recommend sticking with ImageIO for simplicity's sake. But if you're loading hundreds of images during startup, or processing batch image operations somehow: it may be worth exploring how to maximize performance with one of the other three models.
 
+# Future Research
+
+I'm wrapping my research here for now. But depending on your needs this is obviously something you could spend days (or weeks) researching.
+
+If I pick this back up someday, I want to be sure to look at discussions like <a href="https://stackoverflow.com/questions/29705050/reading-a-progressively-encoded-9000x9000-jpeg-in-java-takes-1-minute">this one</a>. This has it all: custom `ImageReaders`, a reference to <a href="https://libjpeg-turbo.org/">turbo-jpeg</a>, and references to deprecated <code>sun.*</code> classes.
