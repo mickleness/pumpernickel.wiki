@@ -1,0 +1,1 @@
+Check out the new [Showcase v1.03](https://github.com/mickleness/pumpernickel/tree/master/release/jars) app! It includes eyedroppers, color pickers, enhanced HTML support, misc ComponentUI's, and more.
