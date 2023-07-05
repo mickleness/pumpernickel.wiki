@@ -1,4 +1,4 @@
-This page discusses scaling `Images` and `BufferedImages` in Java.
+This page discusses scaling `Images` and `BufferedImages` in Java. This discusses an alternative to the `AreaAveragingScaleFilter` that is much faster.
 
 This is related to <a href="https://github.com/mickleness/pumpernickel/wiki/Images,-Loading">loading images</a> and <a href="https://github.com/mickleness/pumpernickel/wiki/Thumbnails">thumbnails</a>.
 
