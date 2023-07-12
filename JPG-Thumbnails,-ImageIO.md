@@ -1,4 +1,6 @@
-This page discusses how to use the <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/jpeg/JPEGMetaData.java">`JPEGMetaData`</a> and related classes to identify thumbnails and other metadata embedded in JPG images.
+This page discusses how to use the <a href="https://github.com/mickleness/pumpernickel/blob/master/src/main/java/com/pump/image/jpeg/JPEGMetaData.java">`JPEGMetaData`</a> and related classes to identify thumbnails and other metadata embedded in JPG files.
+
+This page is exclusively interested in JPG files that contain an embedded thumbnail image. This is an optional property, and not all JPG files contain an embedded thumbnail. (And it is technically possible (if unlikely) that a JPG image may contain *multiple* embedded thumbnails.)
 
 # ImageIO
 
