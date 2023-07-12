@@ -14,6 +14,7 @@ The current execution time for each `ThumbnailGenerator` to create 10 thumbnails
 <img src="https://docs.google.com/spreadsheets/d/e/2PACX-1vS-vfDBOaOv5aB_EEcxcCR3YhLTPFFYa-1kls3DvAQGWCalZ2bpGHkh2bJtCwYRbrxOjPLwClzJ6Eho/pubchart?oid=1529071574&format=image">
 
 The generators include:
+<lu><li><code>JPEGMetaDataThumbnailGenerator</code>: this extracts <a href="https://github.com/mickleness/pumpernickel/wiki/JPG-Thumbnails,-ImageIO">preexisting embedded thumbnails</a> from a JPG image, if possible.</li>
 <li><code>ImageIOThumbnailGenerator</code>: this uses <code>ImageIO</code> classes and may optionally use <code>setSourceSubsampling(..)</code> to reduce the incoming pixels.</li>
 <li><code>ScalingThumbnailGenerator</code>: this uses the <a href="https://github.com/mickleness/pumpernickel/wiki/Scaling">Scaling</a> class to dynamically create a scaled thumbnail as an image file is being read. One key feature of this design is we never need to load the entire unscaled image in memory. This class includes the option to scale the embedded JPEG thumbnail, too.</li>
 <li><code>MacQuickLookThumbnailGenerator</code>: this uses Apple's <a href="https://en.wikipedia.org/wiki/Quick_Look">Quick Look</a> feature to create a thumbnail image.</li></ul>
